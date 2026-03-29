@@ -4,13 +4,21 @@ import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { db } from "@/lib/firebase";
 import { ref, onValue, update } from "firebase/database";
-import { Phone, MapPin, Navigation, CheckCircle2, Package, Truck, Banknote } from "lucide-react";
+import { Phone, MapPin, Navigation, CheckCircle2, Package, Truck, Banknote, Edit3 } from "lucide-react";
 import { showSuccess } from "@/utils/toast";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const OrderDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [order, setOrder] = useState<any>(null);
+  const [isUpdating, setIsUpdating] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -24,13 +32,13 @@ const OrderDetails = () => {
   const updateStatus = async (newStatus: string) => {
     if (!id) return;
     await update(ref(db, `orders/${id}`), { status: newStatus });
-    showSuccess(`Order marked as ${newStatus}`);
+    showSuccess(`Order marked as ${newStatus.replace(/_/g, ' ')}`);
+    setIsUpdating(false);
     if (newStatus === 'delivered') navigate('/orders');
   };
 
   if (!order) return <div className="p-10 text-center">Loading...</div>;
 
-  // Helper to get address string
   const getAddressString = (addr: any) => {
     if (typeof addr === 'string') return addr;
     if (typeof addr === 'object' && addr !== null) {
@@ -44,6 +52,39 @@ const OrderDetails = () => {
   return (
     <AppLayout title="ORDER DETAILS">
       <div className="space-y-6">
+        {/* Status Header */}
+        <div className="bg-white dark:bg-gray-800 p-4 rounded-2xl shadow-sm border border-gray-50 dark:border-gray-700 flex items-center justify-between">
+          <div>
+            <p className="text-[10px] font-bold text-gray-400 uppercase">Current Status</p>
+            <h3 className="font-black text-[#FF6B00] uppercase tracking-tight">
+              {order.status.replace(/_/g, ' ')}
+            </h3>
+          </div>
+          
+          {isUpdating ? (
+            <Select onValueChange={updateStatus} defaultValue={order.status}>
+              <SelectTrigger className="w-[140px] h-9 text-xs font-bold rounded-lg">
+                <SelectValue placeholder="Change Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="pending">PENDING</SelectItem>
+                <SelectItem value="picked">PICKED</SelectItem>
+                <SelectItem value="out_for_delivery">OUT FOR DELIVERY</SelectItem>
+                <SelectItem value="delivered">DELIVERED</SelectItem>
+              </SelectContent>
+            </Select>
+          ) : (
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="text-gray-400 hover:text-[#FF6B00] gap-1 font-bold text-xs"
+              onClick={() => setIsUpdating(true)}
+            >
+              <Edit3 size={14} /> EDIT
+            </Button>
+          )}
+        </div>
+
         {/* Customer Info */}
         <div className="bg-white dark:bg-gray-800 p-5 rounded-3xl shadow-sm border border-gray-50 dark:border-gray-700">
           <div className="flex justify-between items-center mb-4">
@@ -111,7 +152,7 @@ const OrderDetails = () => {
           )}
         </div>
 
-        {/* Action Buttons */}
+        {/* Quick Action Buttons */}
         <div className="fixed bottom-20 left-4 right-4 max-w-md mx-auto space-y-2">
           {order.status === 'pending' && (
             <Button 

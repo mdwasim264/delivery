@@ -10,7 +10,7 @@ import { Link } from "react-router-dom";
 interface Order {
   id: string;
   customerName: string;
-  address: string;
+  address: any; // Changed to any to handle object or string
   amount: number;
   status: 'pending' | 'picked' | 'out_for_delivery' | 'delivered';
   paymentMethod: 'COD' | 'Online';
@@ -56,11 +56,19 @@ const Orders = () => {
     return status.replace(/_/g, ' ').toUpperCase();
   };
 
+  const getAddressString = (addr: any) => {
+    if (typeof addr === 'string') return addr;
+    if (typeof addr === 'object' && addr !== null) {
+      return addr.fullAddress || addr.city || "Address Object";
+    }
+    return "No Address";
+  };
+
   return (
     <AppLayout title="MY ORDERS">
       <div className="space-y-4">
         {/* Filter Tabs */}
-        <div className="flex bg-white p-1 rounded-2xl border border-gray-100 shadow-sm">
+        <div className="flex bg-white dark:bg-gray-800 p-1 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
           <button
             onClick={() => setFilter('active')}
             className={`flex-1 py-3 rounded-xl text-xs font-bold transition-all ${
@@ -89,34 +97,34 @@ const Orders = () => {
           ) : filteredOrders.length > 0 ? (
             filteredOrders.map((order) => (
               <Link key={order.id} to={`/orders/${order.id}`}>
-                <Card className="border-none shadow-sm rounded-2xl overflow-hidden active:scale-[0.98] transition-transform bg-white">
+                <Card className="border-none shadow-sm rounded-2xl overflow-hidden active:scale-[0.98] transition-transform bg-white dark:bg-gray-800">
                   <CardContent className="p-4">
                     <div className="flex justify-between items-start mb-3">
                       <div className="flex items-center gap-2">
-                        <div className="p-2 bg-gray-50 rounded-lg">
+                        <div className="p-2 bg-gray-50 dark:bg-gray-700 rounded-lg">
                           {getStatusIcon(order.status)}
                         </div>
                         <div>
                           <p className="text-[10px] font-bold text-gray-400 uppercase">Order #{order.id.slice(-6)}</p>
-                          <h3 className="font-bold text-gray-800">{order.customerName}</h3>
+                          <h3 className="font-bold text-gray-800 dark:text-white">{order.customerName}</h3>
                         </div>
                       </div>
-                      <Badge variant="outline" className="border-orange-100 text-[#FF6B00] bg-orange-50 text-[10px] font-bold">
+                      <Badge variant="outline" className="border-orange-100 text-[#FF6B00] bg-orange-50 dark:bg-orange-900/20 text-[10px] font-bold">
                         {getStatusLabel(order.status)}
                       </Badge>
                     </div>
                     
-                    <div className="flex items-center text-gray-500 text-sm mb-4 bg-gray-50 p-2 rounded-xl">
+                    <div className="flex items-center text-gray-500 text-sm mb-4 bg-gray-50 dark:bg-gray-900/40 p-2 rounded-xl">
                       <MapPin size={14} className="mr-2 text-[#FF6B00] flex-shrink-0" />
-                      <p className="truncate text-xs font-medium">{order.address}</p>
+                      <p className="truncate text-xs font-medium dark:text-gray-300">{getAddressString(order.address)}</p>
                     </div>
 
-                    <div className="flex justify-between items-center pt-3 border-t border-gray-50">
+                    <div className="flex justify-between items-center pt-3 border-t border-gray-50 dark:border-gray-700">
                       <div>
                         <p className="text-[10px] font-bold text-gray-400 uppercase">Amount</p>
-                        <span className="text-lg font-black text-gray-800">₹{order.amount}</span>
+                        <span className="text-lg font-black text-gray-800 dark:text-white">₹{order.amount}</span>
                       </div>
-                      <div className="flex items-center gap-1 bg-orange-50 text-[#FF6B00] px-3 py-1.5 rounded-full font-bold text-[10px]">
+                      <div className="flex items-center gap-1 bg-orange-50 dark:bg-orange-900/20 text-[#FF6B00] px-3 py-1.5 rounded-full font-bold text-[10px]">
                         DETAILS <ChevronRight size={14} />
                       </div>
                     </div>
@@ -125,11 +133,11 @@ const Orders = () => {
               </Link>
             ))
           ) : (
-            <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-gray-200">
-              <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                <PackageCheck className="text-gray-300" size={32} />
+            <div className="text-center py-20 bg-white dark:bg-gray-800 rounded-3xl border border-dashed border-gray-200 dark:border-gray-700">
+              <div className="w-16 h-16 bg-gray-50 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4">
+                <PackageCheck className="text-gray-300 dark:text-gray-600" size={32} />
               </div>
-              <h3 className="font-bold text-gray-800">No {filter} orders</h3>
+              <h3 className="font-bold text-gray-800 dark:text-white">No {filter} orders</h3>
               <p className="text-xs text-gray-400 mt-1">New orders will appear here</p>
             </div>
           )}

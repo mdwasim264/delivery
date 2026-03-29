@@ -20,7 +20,6 @@ const Index = () => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    // Initialize notification sound
     audioRef.current = new Audio("https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3");
     
     if (!user) return;
@@ -34,17 +33,10 @@ const Index = () => {
       const data = snapshot.val();
       if (data) {
         const orderList = Object.values(data) as any[];
-        
-        // 1. Assigned: New orders that are pending
         const assigned = orderList.filter(o => o.status === 'pending' || !o.status).length;
-        
-        // 2. Delivered: Completed orders
         const delivered = orderList.filter(o => o.status === 'delivered').length;
-        
-        // 3. Pending: Orders in progress (Picked or Out for delivery)
         const pending = orderList.filter(o => o.status === 'picked' || o.status === 'out_for_delivery').length;
         
-        // Robust amount calculation
         const calculateOrderAmount = (order: any) => {
           return order.amount || order.total || order.items?.reduce((acc: number, item: any) => acc + (item.price * item.quantity), 0) || 0;
         };
@@ -54,8 +46,6 @@ const Index = () => {
           .reduce((acc, curr) => acc + calculateOrderAmount(curr), 0);
 
         setStats({ assigned, delivered, pending, earnings });
-      } else {
-        setStats({ assigned: 0, delivered: 0, pending: 0, earnings: 0 });
       }
     });
 
@@ -69,7 +59,6 @@ const Index = () => {
       if (isOnline) {
         showSuccess("New Order Assigned!");
         audioRef.current?.play().catch(e => console.log("Audio play blocked"));
-        if ('vibrate' in navigator) navigator.vibrate([200, 100, 200]);
       }
     });
 
@@ -89,9 +78,9 @@ const Index = () => {
   return (
     <AppLayout title="DIPRAJ PANI PURI">
       <div className="space-y-6">
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-2xl shadow-sm flex items-center justify-between border border-gray-100 dark:border-gray-700">
+        <div className="bg-white dark:bg-gray-900 p-4 rounded-2xl shadow-sm flex items-center justify-between border border-gray-100 dark:border-gray-800 transition-colors">
           <div>
-            <h2 className="font-bold text-lg dark:text-white">{isOnline ? "You are Online" : "You are Offline"}</h2>
+            <h2 className="font-bold text-lg text-gray-800 dark:text-gray-100">{isOnline ? "You are Online" : "You are Offline"}</h2>
             <p className="text-xs text-gray-500 dark:text-gray-400">{isOnline ? "Ready to receive orders" : "Go online to start working"}</p>
           </div>
           <Switch 
@@ -103,10 +92,10 @@ const Index = () => {
 
         <div className="grid grid-cols-2 gap-4">
           {statCards.map((stat) => (
-            <Card key={stat.label} className="border-none shadow-sm rounded-2xl overflow-hidden dark:bg-gray-800">
+            <Card key={stat.label} className="border-none shadow-sm rounded-2xl overflow-hidden bg-white dark:bg-gray-900 transition-colors">
               <CardContent className={`p-4 flex flex-col items-center justify-center space-y-2 ${stat.bg}`}>
                 <stat.icon className={stat.color} size={24} />
-                <span className="text-2xl font-black text-gray-800 dark:text-white">{stat.value}</span>
+                <span className="text-2xl font-black text-gray-800 dark:text-gray-100">{stat.value}</span>
                 <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">{stat.label}</span>
               </CardContent>
             </Card>
@@ -126,11 +115,11 @@ const Index = () => {
               </div>
             </div>
           ) : (
-            <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center text-center space-y-2">
-              <div className="w-12 h-12 bg-gray-50 dark:bg-gray-700 rounded-full flex items-center justify-center">
+            <div className="bg-white dark:bg-gray-900 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-800 flex flex-col items-center justify-center text-center space-y-2 transition-colors">
+              <div className="w-12 h-12 bg-gray-50 dark:bg-gray-800 rounded-full flex items-center justify-center">
                 <ClipboardList className="text-gray-300 dark:text-gray-600" />
               </div>
-              <p className="text-sm text-gray-400">No new notifications</p>
+              <p className="text-sm text-gray-400 dark:text-gray-500">No new notifications</p>
             </div>
           )}
         </div>

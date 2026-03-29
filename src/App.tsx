@@ -15,6 +15,7 @@ import Earnings from "./pages/Earnings";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 import InstallPWA from "./components/InstallPWA";
+import { requestNotificationPermission, onMessageListener } from "./utils/notifications";
 
 const queryClient = new QueryClient();
 
@@ -26,8 +27,17 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setUser(user);
       setLoading(false);
+      if (user) {
+        // Request permission when user logs in
+        requestNotificationPermission();
+      }
     });
     return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    // Listen for foreground messages
+    onMessageListener();
   }, []);
 
   if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;

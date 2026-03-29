@@ -4,7 +4,7 @@ import { db } from "@/lib/firebase";
 import { ref, onValue } from "firebase/database";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Phone, MapPin, ChevronRight } from "lucide-react";
+import { Phone, MapPin, ChevronRight, PackageCheck, Clock, Truck } from "lucide-react";
 import { Link } from "react-router-dom";
 
 interface Order {
@@ -12,13 +12,14 @@ interface Order {
   customerName: string;
   address: string;
   amount: number;
-  status: 'pending' | 'picked' | 'delivered';
+  status: 'pending' | 'picked' | 'out_for_delivery' | 'delivered';
   paymentMethod: 'COD' | 'Online';
 }
 
 const Orders = () => {
   const [orders, setOrders] = useState<Order[]>([]);
-  const [filter, setFilter] = useState<'pending' | 'picked' | 'delivered'>('pending');
+  const [filter, setFilter] = useState<string>('active');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const ordersRef = ref(db, 'orders');
@@ -31,56 +32,92 @@ const Orders = () => {
         }));
         setOrders(orderList);
       }
+      setLoading(false);
     });
     return () => unsubscribe();
   }, []);
 
-  const filteredOrders = orders.filter(order => order.status === filter);
+  const filteredOrders = orders.filter(order => {
+    if (filter === 'active') return order.status !== 'delivered';
+    if (filter === 'delivered') return order.status === 'delivered';
+    return true;
+  });
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'pending': return <Clock size={14} className="text-blue-500" />;
+      case 'picked': return <PackageCheck size={14} className="text-orange-500" />;
+      case 'out_for_delivery': return <Truck size={14} className="text-purple-500" />;
+      default: return <PackageCheck size={14} className="text-green-500" />;
+    }
+  };
+
+  const getStatusLabel = (status: string) => {
+    return status.replace(/_/g, ' ').toUpperCase();
+  };
 
   return (
     <AppLayout title="MY ORDERS">
       <div className="space-y-4">
-        {/* Filters */}
-        <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
-          {['pending', 'picked', 'delivered'].map((s) => (
-            <button
-              key={s}
-              onClick={() => setFilter(s as any)}
-              className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
-                filter === s ? "bg-[#FF6B00] text-white" : "bg-white text-gray-400 border border-gray-100"
-              }`}
-            >
-              {s}
-            </button>
-          ))}
+        {/* Filter Tabs */}
+        <div className="flex bg-white p-1 rounded-2xl border border-gray-100 shadow-sm">
+          <button
+            onClick={() => setFilter('active')}
+            className={`flex-1 py-3 rounded-xl text-xs font-bold transition-all ${
+              filter === 'active' ? "bg-[#FF6B00] text-white shadow-md shadow-orange-100" : "text-gray-400"
+            }`}
+          >
+            ACTIVE ORDERS
+          </button>
+          <button
+            onClick={() => setFilter('delivered')}
+            className={`flex-1 py-3 rounded-xl text-xs font-bold transition-all ${
+              filter === 'delivered' ? "bg-[#FF6B00] text-white shadow-md shadow-orange-100" : "text-gray-400"
+            }`}
+          >
+            PAST ORDERS
+          </button>
         </div>
 
         {/* Order List */}
         <div className="space-y-3">
-          {filteredOrders.length > 0 ? (
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-20 space-y-4">
+              <div className="w-10 h-10 border-4 border-orange-200 border-t-[#FF6B00] rounded-full animate-spin"></div>
+              <p className="text-sm font-bold text-gray-400">Fetching Orders...</p>
+            </div>
+          ) : filteredOrders.length > 0 ? (
             filteredOrders.map((order) => (
               <Link key={order.id} to={`/orders/${order.id}`}>
-                <Card className="border-none shadow-sm rounded-2xl overflow-hidden active:scale-[0.98] transition-transform">
+                <Card className="border-none shadow-sm rounded-2xl overflow-hidden active:scale-[0.98] transition-transform bg-white">
                   <CardContent className="p-4">
                     <div className="flex justify-between items-start mb-3">
-                      <div>
-                        <p className="text-[10px] font-bold text-gray-400 uppercase">Order #{order.id.slice(-6)}</p>
-                        <h3 className="font-bold text-gray-800">{order.customerName}</h3>
+                      <div className="flex items-center gap-2">
+                        <div className="p-2 bg-gray-50 rounded-lg">
+                          {getStatusIcon(order.status)}
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-bold text-gray-400 uppercase">Order #{order.id.slice(-6)}</p>
+                          <h3 className="font-bold text-gray-800">{order.customerName}</h3>
+                        </div>
                       </div>
-                      <Badge className={order.paymentMethod === 'COD' ? "bg-orange-100 text-orange-600" : "bg-blue-100 text-blue-600"}>
-                        {order.paymentMethod}
+                      <Badge variant="outline" className="border-orange-100 text-[#FF6B00] bg-orange-50 text-[10px] font-bold">
+                        {getStatusLabel(order.status)}
                       </Badge>
                     </div>
                     
-                    <div className="flex items-center text-gray-500 text-sm mb-3">
-                      <MapPin size={14} className="mr-1 text-[#FF6B00]" />
-                      <p className="truncate">{order.address}</p>
+                    <div className="flex items-center text-gray-500 text-sm mb-4 bg-gray-50 p-2 rounded-xl">
+                      <MapPin size={14} className="mr-2 text-[#FF6B00] flex-shrink-0" />
+                      <p className="truncate text-xs font-medium">{order.address}</p>
                     </div>
 
                     <div className="flex justify-between items-center pt-3 border-t border-gray-50">
-                      <span className="text-lg font-black text-gray-800">₹{order.amount}</span>
-                      <div className="flex items-center text-[#FF6B00] font-bold text-xs">
-                        VIEW DETAILS <ChevronRight size={16} />
+                      <div>
+                        <p className="text-[10px] font-bold text-gray-400 uppercase">Amount</p>
+                        <span className="text-lg font-black text-gray-800">₹{order.amount}</span>
+                      </div>
+                      <div className="flex items-center gap-1 bg-orange-50 text-[#FF6B00] px-3 py-1.5 rounded-full font-bold text-[10px]">
+                        DETAILS <ChevronRight size={14} />
                       </div>
                     </div>
                   </CardContent>
@@ -88,8 +125,12 @@ const Orders = () => {
               </Link>
             ))
           ) : (
-            <div className="text-center py-10 text-gray-400">
-              <p>No {filter} orders found</p>
+            <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-gray-200">
+              <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                <PackageCheck className="text-gray-300" size={32} />
+              </div>
+              <h3 className="font-bold text-gray-800">No {filter} orders</h3>
+              <p className="text-xs text-gray-400 mt-1">New orders will appear here</p>
             </div>
           )}
         </div>

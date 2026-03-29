@@ -3,8 +3,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { useState, useEffect } from "react";
 import { ClipboardList, CheckCircle2, Clock, IndianRupee, BellRing } from "lucide-react";
-import { db } from "@/lib/firebase";
-import { ref, onValue, limitToLast, query } from "firebase/database";
+import { db, auth } from "@/lib/firebase";
+import { ref, onValue, limitToLast, query, update } from "firebase/database";
 import { showSuccess } from "@/utils/toast";
 
 const Index = () => {
@@ -16,7 +16,15 @@ const Index = () => {
     earnings: 0
   });
 
+  const user = auth.currentUser;
+
   useEffect(() => {
+    if (!user) return;
+    
+    // Sync Online Status
+    const driverRef = ref(db, `drivers/${user.uid}`);
+    update(driverRef, { isOnline, lastActive: new Date().toISOString() });
+
     const ordersRef = ref(db, 'orders');
     
     // Stats Listener
@@ -35,7 +43,7 @@ const Index = () => {
       }
     });
 
-    // New Order Notification Listener
+    // New Order Notification
     const newOrderQuery = query(ref(db, 'orders'), limitToLast(1));
     let initialLoad = true;
     const unsubscribeNotify = onValue(newOrderQuery, (snapshot) => {
@@ -44,9 +52,8 @@ const Index = () => {
         return;
       }
       if (isOnline) {
-        showSuccess("New Order Assigned! Check your orders list.");
-        // Play a sound if possible or trigger vibration
-        if ('vibrate' in navigator) navigator.vibrate(200);
+        showSuccess("New Order Assigned!");
+        if ('vibrate' in navigator) navigator.vibrate([100, 50, 100]);
       }
     });
 
@@ -54,7 +61,7 @@ const Index = () => {
       unsubscribeStats();
       unsubscribeNotify();
     };
-  }, [isOnline]);
+  }, [isOnline, user]);
 
   const statCards = [
     { label: "Assigned", value: stats.assigned.toString().padStart(2, '0'), icon: ClipboardList, color: "text-blue-500", bg: "bg-blue-50" },
@@ -99,7 +106,7 @@ const Index = () => {
               </div>
               <div>
                 <p className="font-bold text-orange-800 text-sm">New Order Waiting!</p>
-                <p className="text-xs text-orange-600">You have {stats.assigned} pending orders to pick up.</p>
+                <p className="text-xs text-orange-600">You have {stats.assigned} pending orders.</p>
               </div>
             </div>
           ) : (

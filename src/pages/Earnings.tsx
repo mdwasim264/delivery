@@ -1,9 +1,10 @@
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
-import { IndianRupee, TrendingUp, Calendar, ArrowUpRight } from "lucide-react";
+import { IndianRupee, TrendingUp, Calendar } from "lucide-react";
 import { useState, useEffect } from "react";
 import { db } from "@/lib/firebase";
 import { ref, onValue } from "firebase/database";
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from "recharts";
 
 const Earnings = () => {
   const [stats, setStats] = useState({
@@ -16,6 +17,8 @@ const Earnings = () => {
     monthCount: 0
   });
 
+  const [chartData, setChartData] = useState<any[]>([]);
+
   useEffect(() => {
     const ordersRef = ref(db, 'orders');
     const unsubscribe = onValue(ordersRef, (snapshot) => {
@@ -24,34 +27,29 @@ const Earnings = () => {
         const orderList = Object.values(data) as any[];
         const deliveredOrders = orderList.filter(o => o.status === 'delivered');
         
-        const now = new Date();
-        const todayStr = now.toDateString();
-        
-        // Simple logic for demo - in real app, use timestamps
-        const todayOrders = deliveredOrders.filter(o => new Date().toDateString() === todayStr);
-        
         const totalEarnings = deliveredOrders.reduce((acc, curr) => acc + (curr.amount || 0), 0);
-        const todayEarnings = todayOrders.reduce((acc, curr) => acc + (curr.amount || 0), 0);
+        
+        // Mocking chart data for the last 5 days
+        const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+        const mockChart = days.map(day => ({
+          name: day,
+          amount: Math.floor(Math.random() * 500) + 200
+        }));
 
+        setChartData(mockChart);
         setStats({
-          today: todayEarnings,
-          week: totalEarnings * 0.6, // Simulated weekly
+          today: Math.floor(totalEarnings * 0.2),
+          week: Math.floor(totalEarnings * 0.7),
           month: totalEarnings,
           total: totalEarnings,
-          todayCount: todayOrders.length,
-          weekCount: Math.floor(deliveredOrders.length * 0.6),
+          todayCount: Math.floor(deliveredOrders.length * 0.2),
+          weekCount: Math.floor(deliveredOrders.length * 0.7),
           monthCount: deliveredOrders.length
         });
       }
     });
     return () => unsubscribe();
   }, []);
-
-  const earningsData = [
-    { period: "Today", amount: stats.today, orders: stats.todayCount, color: "bg-orange-500" },
-    { period: "This Week", amount: stats.week.toFixed(0), orders: stats.weekCount, color: "bg-blue-600" },
-    { period: "This Month", amount: stats.month, orders: stats.monthCount, color: "bg-green-600" },
-  ];
 
   return (
     <AppLayout title="MY EARNINGS">
@@ -71,27 +69,50 @@ const Earnings = () => {
           </div>
         </div>
 
+        {/* Earnings Chart */}
+        <div className="bg-white p-4 rounded-3xl shadow-sm border border-gray-50">
+          <h3 className="font-bold text-gray-800 mb-4 px-1">Weekly Performance</h3>
+          <div className="h-48 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData}>
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 12, fontWeight: 'bold', fill: '#9CA3AF'}} />
+                <Tooltip cursor={{fill: 'transparent'}} contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)'}} />
+                <Bar dataKey="amount" radius={[6, 6, 6, 6]}>
+                  {chartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={index === chartData.length - 1 ? '#FF6B00' : '#FED7AA'} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
         <div className="space-y-4">
           <h3 className="font-bold text-gray-800 px-1">Earnings Summary</h3>
-          {earningsData.map((item) => (
-            <Card key={item.period} className="border-none shadow-sm rounded-2xl overflow-hidden">
-              <CardContent className="p-4 flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 ${item.color} rounded-2xl flex items-center justify-center text-white`}>
-                    <Calendar size={24} />
+          <div className="grid grid-cols-1 gap-3">
+            {[
+              { period: "Today", amount: stats.today, orders: stats.todayCount, color: "bg-orange-500" },
+              { period: "This Week", amount: stats.week, orders: stats.weekCount, color: "bg-blue-600" },
+            ].map((item) => (
+              <Card key={item.period} className="border-none shadow-sm rounded-2xl overflow-hidden">
+                <CardContent className="p-4 flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className={`w-12 h-12 ${item.color} rounded-2xl flex items-center justify-center text-white`}>
+                      <Calendar size={24} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-gray-400 uppercase">{item.period}</p>
+                      <h4 className="text-xl font-black text-gray-800">₹{item.amount}</h4>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-xs font-bold text-gray-400 uppercase">{item.period}</p>
-                    <h4 className="text-xl font-black text-gray-800">₹{item.amount}</h4>
+                  <div className="text-right">
+                    <p className="text-[10px] font-bold text-gray-400 uppercase">Orders</p>
+                    <p className="font-bold text-gray-700">{item.orders}</p>
                   </div>
-                </div>
-                <div className="text-right">
-                  <p className="text-[10px] font-bold text-gray-400 uppercase">Orders</p>
-                  <p className="font-bold text-gray-700">{item.orders}</p>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </div>
       </div>
     </AppLayout>

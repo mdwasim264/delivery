@@ -37,9 +37,15 @@ const Index = () => {
         const assigned = orderList.filter(o => o.status === 'pending').length;
         const delivered = orderList.filter(o => o.status === 'delivered').length;
         const pending = orderList.filter(o => o.status === 'picked' || o.status === 'out_for_delivery').length;
+        
+        // Robust amount calculation
+        const calculateOrderAmount = (order: any) => {
+          return order.amount || order.total || order.items?.reduce((acc: number, item: any) => acc + (item.price * item.quantity), 0) || 0;
+        };
+
         const earnings = orderList
           .filter(o => o.status === 'delivered')
-          .reduce((acc, curr) => acc + (curr.amount || 0), 0);
+          .reduce((acc, curr) => acc + calculateOrderAmount(curr), 0);
 
         setStats({ assigned, delivered, pending, earnings });
       }
@@ -112,7 +118,7 @@ const Index = () => {
               </div>
             </div>
           ) : (
-            <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 flex flex-col items-center justify-center text-center space-y-2">
+            <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center text-center space-y-2">
               <div className="w-12 h-12 bg-gray-50 dark:bg-gray-700 rounded-full flex items-center justify-center">
                 <ClipboardList className="text-gray-300 dark:text-gray-600" />
               </div>

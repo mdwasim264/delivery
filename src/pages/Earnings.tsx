@@ -27,7 +27,12 @@ const Earnings = () => {
         const orderList = Object.values(data) as any[];
         const deliveredOrders = orderList.filter(o => o.status === 'delivered');
         
-        const totalEarnings = deliveredOrders.reduce((acc, curr) => acc + (curr.amount || 0), 0);
+        // Robust amount calculation
+        const calculateOrderAmount = (order: any) => {
+          return order.amount || order.total || order.items?.reduce((acc: number, item: any) => acc + (item.price * item.quantity), 0) || 0;
+        };
+
+        const totalEarnings = deliveredOrders.reduce((acc, curr) => acc + calculateOrderAmount(curr), 0);
         
         // Mocking chart data for the last 5 days
         const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
@@ -70,8 +75,8 @@ const Earnings = () => {
         </div>
 
         {/* Earnings Chart */}
-        <div className="bg-white p-4 rounded-3xl shadow-sm border border-gray-50">
-          <h3 className="font-bold text-gray-800 mb-4 px-1">Weekly Performance</h3>
+        <div className="bg-white dark:bg-gray-800 p-4 rounded-3xl shadow-sm border border-gray-50 dark:border-gray-700">
+          <h3 className="font-bold text-gray-800 dark:text-white mb-4 px-1">Weekly Performance</h3>
           <div className="h-48 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData}>
@@ -88,26 +93,26 @@ const Earnings = () => {
         </div>
 
         <div className="space-y-4">
-          <h3 className="font-bold text-gray-800 px-1">Earnings Summary</h3>
+          <h3 className="font-bold text-gray-800 dark:text-white px-1">Earnings Summary</h3>
           <div className="grid grid-cols-1 gap-3">
             {[
               { period: "Today", amount: stats.today, orders: stats.todayCount, color: "bg-orange-500" },
               { period: "This Week", amount: stats.week, orders: stats.weekCount, color: "bg-blue-600" },
             ].map((item) => (
-              <Card key={item.period} className="border-none shadow-sm rounded-2xl overflow-hidden">
+              <Card key={item.period} className="border-none shadow-sm rounded-2xl overflow-hidden dark:bg-gray-800">
                 <CardContent className="p-4 flex items-center justify-between">
                   <div className="flex items-center gap-4">
                     <div className={`w-12 h-12 ${item.color} rounded-2xl flex items-center justify-center text-white`}>
                       <Calendar size={24} />
                     </div>
                     <div>
-                      <p className="text-xs font-bold text-gray-400 uppercase">{item.period}</p>
-                      <h4 className="text-xl font-black text-gray-800">₹{item.amount}</h4>
+                      <p className="text-[10px] font-bold text-gray-400 uppercase">{item.period}</p>
+                      <h4 className="text-xl font-black text-gray-800 dark:text-white">₹{item.amount}</h4>
                     </div>
                   </div>
                   <div className="text-right">
                     <p className="text-[10px] font-bold text-gray-400 uppercase">Orders</p>
-                    <p className="font-bold text-gray-700">{item.orders}</p>
+                    <p className="font-bold text-gray-700 dark:text-gray-300">{item.orders}</p>
                   </div>
                 </CardContent>
               </Card>

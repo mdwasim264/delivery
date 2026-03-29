@@ -3,18 +3,28 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { showSuccess } from "@/utils/toast";
+import { showSuccess, showError } from "@/utils/toast";
+import { auth } from "@/lib/firebase";
+import { signInWithEmailAndPassword } from "firebase/auth";
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Placeholder for actual auth logic
-    showSuccess("Login Successful!");
-    navigate("/");
+    setLoading(true);
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      showSuccess("Login Successful!");
+      navigate("/");
+    } catch (error: any) {
+      showError(error.message || "Invalid credentials");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -51,9 +61,10 @@ const Login = () => {
             </div>
             <Button 
               type="submit" 
+              disabled={loading}
               className="w-full h-12 bg-[#FF6B00] hover:bg-[#e66000] text-white font-bold text-lg rounded-xl transition-all active:scale-95"
             >
-              LOGIN
+              {loading ? "LOGGING IN..." : "LOGIN"}
             </Button>
           </form>
         </CardContent>

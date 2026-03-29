@@ -2,9 +2,10 @@ import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { useState, useEffect } from "react";
-import { ClipboardList, CheckCircle2, Clock, IndianRupee } from "lucide-react";
+import { ClipboardList, CheckCircle2, Clock, IndianRupee, BellRing } from "lucide-react";
 import { db } from "@/lib/firebase";
-import { ref, onValue } from "firebase/database";
+import { ref, onValue, limitToLast, query } from "firebase/database";
+import { showSuccess } from "@/utils/toast";
 
 const Index = () => {
   const [isOnline, setIsOnline] = useState(true);
@@ -17,7 +18,9 @@ const Index = () => {
 
   useEffect(() => {
     const ordersRef = ref(db, 'orders');
-    const unsubscribe = onValue(ordersRef, (snapshot) => {
+    
+    // Stats Listener
+    const unsubscribeStats = onValue(ordersRef, (snapshot) => {
       const data = snapshot.val();
       if (data) {
         const orderList = Object.values(data) as any[];
@@ -31,8 +34,27 @@ const Index = () => {
         setStats({ assigned, delivered, pending, earnings });
       }
     });
-    return () => unsubscribe();
-  }, []);
+
+    // New Order Notification Listener
+    const newOrderQuery = query(ref(db, 'orders'), limitToLast(1));
+    let initialLoad = true;
+    const unsubscribeNotify = onValue(newOrderQuery, (snapshot) => {
+      if (initialLoad) {
+        initialLoad = false;
+        return;
+      }
+      if (isOnline) {
+        showSuccess("New Order Assigned! Check your orders list.");
+        // Play a sound if possible or trigger vibration
+        if ('vibrate' in navigator) navigator.vibrate(200);
+      }
+    });
+
+    return () => {
+      unsubscribeStats();
+      unsubscribeNotify();
+    };
+  }, [isOnline]);
 
   const statCards = [
     { label: "Assigned", value: stats.assigned.toString().padStart(2, '0'), icon: ClipboardList, color: "text-blue-500", bg: "bg-blue-50" },
@@ -44,7 +66,6 @@ const Index = () => {
   return (
     <AppLayout title="DIPRAJ PANI PURI">
       <div className="space-y-6">
-        {/* Online/Offline Toggle */}
         <div className="bg-white p-4 rounded-2xl shadow-sm flex items-center justify-between border border-gray-100">
           <div>
             <h2 className="font-bold text-lg">{isOnline ? "You are Online" : "You are Offline"}</h2>
@@ -57,7 +78,6 @@ const Index = () => {
           />
         </div>
 
-        {/* Stats Grid */}
         <div className="grid grid-cols-2 gap-4">
           {statCards.map((stat) => (
             <Card key={stat.label} className="border-none shadow-sm rounded-2xl overflow-hidden">
@@ -70,15 +90,26 @@ const Index = () => {
           ))}
         </div>
 
-        {/* Recent Activity Placeholder */}
         <div className="space-y-3">
-          <h3 className="font-bold text-gray-700 px-1">Today's Summary</h3>
-          <div className="bg-white p-6 rounded-2xl border border-dashed border-gray-300 flex flex-col items-center justify-center text-center space-y-2">
-            <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center">
-              <ClipboardList className="text-gray-300" />
+          <h3 className="font-bold text-gray-700 px-1">Recent Activity</h3>
+          {stats.assigned > 0 ? (
+            <div className="bg-orange-50 p-4 rounded-2xl border border-orange-100 flex items-center gap-4 animate-pulse">
+              <div className="w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center text-white">
+                <BellRing size={20} />
+              </div>
+              <div>
+                <p className="font-bold text-orange-800 text-sm">New Order Waiting!</p>
+                <p className="text-xs text-orange-600">You have {stats.assigned} pending orders to pick up.</p>
+              </div>
             </div>
-            <p className="text-sm text-gray-400">No new notifications</p>
-          </div>
+          ) : (
+            <div className="bg-white p-6 rounded-2xl border border-dashed border-gray-300 flex flex-col items-center justify-center text-center space-y-2">
+              <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center">
+                <ClipboardList className="text-gray-300" />
+              </div>
+              <p className="text-sm text-gray-400">No new notifications</p>
+            </div>
+          )}
         </div>
       </div>
     </AppLayout>

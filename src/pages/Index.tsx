@@ -34,8 +34,14 @@ const Index = () => {
       const data = snapshot.val();
       if (data) {
         const orderList = Object.values(data) as any[];
-        const assigned = orderList.filter(o => o.status === 'pending').length;
+        
+        // 1. Assigned: New orders that are pending
+        const assigned = orderList.filter(o => o.status === 'pending' || !o.status).length;
+        
+        // 2. Delivered: Completed orders
         const delivered = orderList.filter(o => o.status === 'delivered').length;
+        
+        // 3. Pending: Orders in progress (Picked or Out for delivery)
         const pending = orderList.filter(o => o.status === 'picked' || o.status === 'out_for_delivery').length;
         
         // Robust amount calculation
@@ -48,6 +54,8 @@ const Index = () => {
           .reduce((acc, curr) => acc + calculateOrderAmount(curr), 0);
 
         setStats({ assigned, delivered, pending, earnings });
+      } else {
+        setStats({ assigned: 0, delivered: 0, pending: 0, earnings: 0 });
       }
     });
 

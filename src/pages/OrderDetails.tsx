@@ -39,6 +39,9 @@ const OrderDetails = () => {
 
   if (!order) return <div className="p-10 text-center">Loading...</div>;
 
+  // Calculate total if amount is missing
+  const totalAmount = order.amount || order.total || order.items?.reduce((acc: number, item: any) => acc + (item.price * item.quantity), 0) || 0;
+
   const getAddressString = (addr: any) => {
     if (typeof addr === 'string') return addr;
     if (typeof addr === 'object' && addr !== null) {
@@ -57,7 +60,7 @@ const OrderDetails = () => {
           <div>
             <p className="text-[10px] font-bold text-gray-400 uppercase">Current Status</p>
             <h3 className="font-black text-[#FF6B00] uppercase tracking-tight">
-              {order.status.replace(/_/g, ' ')}
+              {order.status?.replace(/_/g, ' ') || 'PENDING'}
             </h3>
           </div>
           
@@ -130,7 +133,7 @@ const OrderDetails = () => {
             ))}
             <div className="pt-3 mt-3 border-t border-dashed border-gray-100 dark:border-gray-700 flex justify-between items-center">
               <span className="font-bold text-gray-800 dark:text-white">Total Amount</span>
-              <span className="text-xl font-black text-[#FF6B00]">₹{order.amount}</span>
+              <span className="text-xl font-black text-[#FF6B00]">₹{totalAmount}</span>
             </div>
           </div>
         </div>
@@ -141,13 +144,13 @@ const OrderDetails = () => {
             <Banknote className={order.paymentMethod === 'COD' ? 'text-orange-600' : 'text-blue-600'} />
             <div>
               <p className="text-[10px] font-bold text-gray-400 uppercase">Payment Method</p>
-              <p className="font-bold text-gray-800 dark:text-white">{order.paymentMethod}</p>
+              <p className="font-bold text-gray-800 dark:text-white">{order.paymentMethod || 'Not Specified'}</p>
             </div>
           </div>
           {order.paymentMethod === 'COD' && (
             <div className="text-right">
               <p className="text-[10px] font-bold text-gray-400 uppercase">Collect Cash</p>
-              <p className="text-lg font-black text-orange-600">₹{order.amount}</p>
+              <p className="text-lg font-black text-orange-600">₹{totalAmount}</p>
             </div>
           )}
         </div>

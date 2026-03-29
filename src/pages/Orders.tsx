@@ -4,16 +4,17 @@ import { db } from "@/lib/firebase";
 import { ref, onValue } from "firebase/database";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Phone, MapPin, ChevronRight, PackageCheck, Clock, Truck } from "lucide-react";
+import { MapPin, ChevronRight, PackageCheck, Clock, Truck, ImageIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 
 interface Order {
   id: string;
   customerName: string;
-  address: any; // Changed to any to handle object or string
+  address: any;
   amount: number;
   status: 'pending' | 'picked' | 'out_for_delivery' | 'delivered';
   paymentMethod: 'COD' | 'Online';
+  items?: any[];
 }
 
 const Orders = () => {
@@ -100,9 +101,14 @@ const Orders = () => {
                 <Card className="border-none shadow-sm rounded-2xl overflow-hidden active:scale-[0.98] transition-transform bg-white dark:bg-gray-800">
                   <CardContent className="p-4">
                     <div className="flex justify-between items-start mb-3">
-                      <div className="flex items-center gap-2">
-                        <div className="p-2 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                          {getStatusIcon(order.status)}
+                      <div className="flex items-center gap-3">
+                        {/* Small Thumbnail of first item */}
+                        <div className="w-12 h-12 bg-gray-50 dark:bg-gray-700 rounded-xl overflow-hidden flex items-center justify-center flex-shrink-0">
+                          {order.items?.[0]?.image ? (
+                            <img src={order.items[0].image} alt="product" className="w-full h-full object-cover" />
+                          ) : (
+                            <ImageIcon size={20} className="text-gray-300 dark:text-gray-500" />
+                          )}
                         </div>
                         <div>
                           <p className="text-[10px] font-bold text-gray-400 uppercase">Order #{order.id.slice(-6)}</p>
@@ -122,7 +128,7 @@ const Orders = () => {
                     <div className="flex justify-between items-center pt-3 border-t border-gray-50 dark:border-gray-700">
                       <div>
                         <p className="text-[10px] font-bold text-gray-400 uppercase">Amount</p>
-                        <span className="text-lg font-black text-gray-800 dark:text-white">₹{order.amount}</span>
+                        <span className="text-lg font-black text-gray-800 dark:text-white">₹{order.amount || order.items?.reduce((acc: number, item: any) => acc + (item.price * item.quantity), 0) || 0}</span>
                       </div>
                       <div className="flex items-center gap-1 bg-orange-50 dark:bg-orange-900/20 text-[#FF6B00] px-3 py-1.5 rounded-full font-bold text-[10px]">
                         DETAILS <ChevronRight size={14} />

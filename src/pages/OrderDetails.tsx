@@ -4,7 +4,7 @@ import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { db } from "@/lib/firebase";
 import { ref, onValue, update } from "firebase/database";
-import { Phone, MapPin, Navigation, CheckCircle2, Package, Truck, Banknote, Edit3 } from "lucide-react";
+import { Phone, MapPin, Navigation, CheckCircle2, Package, Truck, Banknote, Edit3, ImageIcon } from "lucide-react";
 import { showSuccess } from "@/utils/toast";
 import {
   Select,
@@ -37,9 +37,8 @@ const OrderDetails = () => {
     if (newStatus === 'delivered') navigate('/orders');
   };
 
-  if (!order) return <div className="p-10 text-center">Loading...</div>;
+  if (!order) return <div className="p-10 text-center dark:text-white">Loading...</div>;
 
-  // Calculate total if amount is missing
   const totalAmount = order.amount || order.total || order.items?.reduce((acc: number, item: any) => acc + (item.price * item.quantity), 0) || 0;
 
   const getAddressString = (addr: any) => {
@@ -121,17 +120,31 @@ const OrderDetails = () => {
           </div>
         </div>
 
-        {/* Order Items */}
+        {/* Order Items with Images */}
         <div className="bg-white dark:bg-gray-800 p-5 rounded-3xl shadow-sm border border-gray-50 dark:border-gray-700">
-          <h3 className="font-bold text-gray-800 dark:text-white mb-3">Order Items</h3>
-          <div className="space-y-2">
+          <h3 className="font-bold text-gray-800 dark:text-white mb-4">Order Items</h3>
+          <div className="space-y-4">
             {order.items?.map((item: any, idx: number) => (
-              <div key={idx} className="flex justify-between text-sm">
-                <span className="text-gray-600 dark:text-gray-400">{item.name} x {item.quantity}</span>
-                <span className="font-bold dark:text-white">₹{item.price * item.quantity}</span>
+              <div key={idx} className="flex items-center gap-4">
+                <div className="w-16 h-16 bg-gray-100 dark:bg-gray-700 rounded-2xl overflow-hidden flex-shrink-0 flex items-center justify-center">
+                  {item.image ? (
+                    <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                  ) : (
+                    <ImageIcon className="text-gray-300 dark:text-gray-500" size={24} />
+                  )}
+                </div>
+                <div className="flex-1">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <h4 className="text-sm font-bold text-gray-800 dark:text-white">{item.name}</h4>
+                      <p className="text-xs text-gray-500">Qty: {item.quantity}</p>
+                    </div>
+                    <span className="font-bold text-sm dark:text-white">₹{item.price * item.quantity}</span>
+                  </div>
+                </div>
               </div>
             ))}
-            <div className="pt-3 mt-3 border-t border-dashed border-gray-100 dark:border-gray-700 flex justify-between items-center">
+            <div className="pt-4 mt-2 border-t border-dashed border-gray-100 dark:border-gray-700 flex justify-between items-center">
               <span className="font-bold text-gray-800 dark:text-white">Total Amount</span>
               <span className="text-xl font-black text-[#FF6B00]">₹{totalAmount}</span>
             </div>

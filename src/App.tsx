@@ -14,6 +14,7 @@ import OrderDetails from "./pages/OrderDetails";
 import Earnings from "./pages/Earnings";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
+import InstallPWA from "./components/InstallPWA";
 
 const queryClient = new QueryClient();
 
@@ -41,6 +42,7 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
+        <InstallPWA />
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<Login />} />

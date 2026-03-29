@@ -4,7 +4,7 @@ import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { db } from "@/lib/firebase";
 import { ref, onValue, update } from "firebase/database";
-import { Phone, MapPin, Navigation, CheckCircle2, Package, Truck } from "lucide-react";
+import { Phone, MapPin, Navigation, CheckCircle2, Package, Truck, Banknote } from "lucide-react";
 import { showSuccess } from "@/utils/toast";
 
 const OrderDetails = () => {
@@ -83,6 +83,23 @@ const OrderDetails = () => {
           </div>
         </div>
 
+        {/* Payment Info */}
+        <div className={`p-4 rounded-2xl flex items-center justify-between ${order.paymentMethod === 'COD' ? 'bg-orange-50 border border-orange-100' : 'bg-blue-50 border border-blue-100'}`}>
+          <div className="flex items-center gap-3">
+            <Banknote className={order.paymentMethod === 'COD' ? 'text-orange-600' : 'text-blue-600'} />
+            <div>
+              <p className="text-[10px] font-bold text-gray-400 uppercase">Payment Method</p>
+              <p className="font-bold text-gray-800">{order.paymentMethod}</p>
+            </div>
+          </div>
+          {order.paymentMethod === 'COD' && (
+            <div className="text-right">
+              <p className="text-[10px] font-bold text-gray-400 uppercase">Collect Cash</p>
+              <p className="text-lg font-black text-orange-600">₹{order.amount}</p>
+            </div>
+          )}
+        </div>
+
         {/* Action Buttons */}
         <div className="fixed bottom-20 left-4 right-4 max-w-md mx-auto space-y-2">
           {order.status === 'pending' && (
@@ -106,7 +123,7 @@ const OrderDetails = () => {
               className="w-full h-14 bg-green-600 hover:bg-green-700 text-white font-bold text-lg rounded-2xl shadow-lg shadow-green-100 gap-2"
               onClick={() => updateStatus('delivered')}
             >
-              <CheckCircle2 size={20} /> MARK AS DELIVERED
+              <CheckCircle2 size={20} /> {order.paymentMethod === 'COD' ? "CASH COLLECTED & DELIVERED" : "MARK AS DELIVERED"}
             </Button>
           )}
         </div>

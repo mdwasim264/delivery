@@ -1,17 +1,44 @@
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ClipboardList, CheckCircle2, Clock, IndianRupee } from "lucide-react";
+import { db } from "@/lib/firebase";
+import { ref, onValue } from "firebase/database";
 
 const Index = () => {
   const [isOnline, setIsOnline] = useState(true);
+  const [stats, setStats] = useState({
+    assigned: 0,
+    delivered: 0,
+    pending: 0,
+    earnings: 0
+  });
 
-  const stats = [
-    { label: "Assigned", value: "05", icon: ClipboardList, color: "text-blue-500", bg: "bg-blue-50" },
-    { label: "Delivered", value: "12", icon: CheckCircle2, color: "text-green-500", bg: "bg-green-50" },
-    { label: "Pending", value: "02", icon: Clock, color: "text-orange-500", bg: "bg-orange-50" },
-    { label: "Earnings", value: "₹450", icon: IndianRupee, color: "text-purple-500", bg: "bg-purple-50" },
+  useEffect(() => {
+    const ordersRef = ref(db, 'orders');
+    const unsubscribe = onValue(ordersRef, (snapshot) => {
+      const data = snapshot.val();
+      if (data) {
+        const orderList = Object.values(data) as any[];
+        const assigned = orderList.filter(o => o.status === 'pending').length;
+        const delivered = orderList.filter(o => o.status === 'delivered').length;
+        const pending = orderList.filter(o => o.status === 'picked' || o.status === 'out_for_delivery').length;
+        const earnings = orderList
+          .filter(o => o.status === 'delivered')
+          .reduce((acc, curr) => acc + (curr.amount || 0), 0);
+
+        setStats({ assigned, delivered, pending, earnings });
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const statCards = [
+    { label: "Assigned", value: stats.assigned.toString().padStart(2, '0'), icon: ClipboardList, color: "text-blue-500", bg: "bg-blue-50" },
+    { label: "Delivered", value: stats.delivered.toString().padStart(2, '0'), icon: CheckCircle2, color: "text-green-500", bg: "bg-green-50" },
+    { label: "Pending", value: stats.pending.toString().padStart(2, '0'), icon: Clock, color: "text-orange-500", bg: "bg-orange-50" },
+    { label: "Earnings", value: `₹${stats.earnings}`, icon: IndianRupee, color: "text-purple-500", bg: "bg-purple-50" },
   ];
 
   return (
@@ -32,7 +59,7 @@ const Index = () => {
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 gap-4">
-          {stats.map((stat) => (
+          {statCards.map((stat) => (
             <Card key={stat.label} className="border-none shadow-sm rounded-2xl overflow-hidden">
               <CardContent className={`p-4 flex flex-col items-center justify-center space-y-2 ${stat.bg}`}>
                 <stat.icon className={stat.color} size={24} />
